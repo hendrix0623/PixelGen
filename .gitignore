@@ -1,0 +1,14 @@
+# macOS System Files
+.DS_Store
+
+# IDE / Editor configurations
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Antigravity IDE system generated files
+.gemini/
