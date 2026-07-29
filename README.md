@@ -2,7 +2,7 @@
 
 PixelCraft Studio 是一個完全執行於瀏覽器端的**復古像素風格圖片與影片產生器**。無需安裝任何後端依賴，即可將您上傳的圖片或影片轉換為高品質的像素風格藝術，並套用動態粒子天氣、霓虹閃爍、CRT 復古掃描線與色差後製特效，最後匯出成適合 Instagram Reels、TikTok 或其他社群平台分享的動態影片 (MP4/WebM) 或靜態圖 (PNG)。
 
-👉 **[立即線上體驗 Live Demo](https://YOUR-GITHUB-USERNAME.github.io/YOUR-REPO-NAME/)** *(請將此網址改為您部署後的 GitHub Pages 網址)*
+👉 **[立即線上體驗 Live Demo](https://hendrix0623.github.io/PixelGen/)** *(請將此網址改為您部署後的 GitHub Pages 網址)*
 
 ---
 
