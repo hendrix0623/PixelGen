@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PixelCraft Studio - 復古像素風圖片與影片產生器</title>
+  <title>PixelCraft Ethereal - 奇幻像素風圖片與影片產生器</title>
   <!-- 導入 Google 復古與現代字體 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,8 +12,8 @@
 </head>
 <body>
 
-  <!-- 背景網格動畫 -->
-  <div class="cyber-grid"></div>
+  <!-- 奇幻星塵背景與氛圍層 -->
+  <div class="ethereal-stars"></div>
   <div class="scanlines-overlay"></div>
 
   <!-- 應用程式主容器 -->
@@ -22,12 +22,12 @@
     <!-- 頂部導航欄 / 標頭 -->
     <header class="app-header">
       <div class="logo-area">
-        <span class="logo-icon">👾</span>
-        <h1 class="logo-text">PIXELCRAFT <span class="accent-text">STUDIO</span></h1>
+        <span class="logo-icon">✨</span>
+        <h1 class="logo-text">PIXELCRAFT <span class="accent-text">FANTASY</span></h1>
       </div>
       <div class="system-status">
         <span class="status-dot pulsing"></span>
-        <span class="status-text">SYSTEM ONLINE [V1.0.0]</span>
+        <span class="status-text">MANA STABLE [V1.0.0]</span>
       </div>
     </header>
 
@@ -55,17 +55,17 @@
           <div class="presets-container">
             <span class="preset-label">快速試用預設場景：</span>
             <div class="preset-grid">
-              <button class="preset-btn active" data-preset="city" title="霓虹都市">
-                <span class="preset-thumb" style="background-image: url('samples/cyberpunk_city.png')"></span>
-                <span class="preset-name">霓虹都市</span>
+              <button class="preset-btn active" data-preset="forest" title="奇幻森林">
+                <span class="preset-thumb" style="background-image: url('samples/fantasy_forest.png')"></span>
+                <span class="preset-name">奇幻森林</span>
               </button>
-              <button class="preset-btn" data-preset="car" title="合成波公路">
-                <span class="preset-thumb" style="background-image: url('samples/retro_car.png')"></span>
-                <span class="preset-name">合成波公路</span>
+              <button class="preset-btn" data-preset="sky" title="雲海神殿">
+                <span class="preset-thumb" style="background-image: url('samples/sky_sanctuary.png')"></span>
+                <span class="preset-name">雲海神殿</span>
               </button>
-              <button class="preset-btn" data-preset="portrait" title="賽博人像">
-                <span class="preset-thumb" style="background-image: url('samples/cyberpunk_portrait.png')"></span>
-                <span class="preset-name">賽博人像</span>
+              <button class="preset-btn" data-preset="fairy" title="清新精靈">
+                <span class="preset-thumb" style="background-image: url('samples/forest_fairy.png')"></span>
+                <span class="preset-name">清新精靈</span>
               </button>
             </div>
           </div>
@@ -108,10 +108,13 @@
           <div class="control-group">
             <label class="control-label" for="paramPalette">復古色盤 (Palette)</label>
             <select id="paramPalette" class="cyber-select">
-              <option value="cyberpunk" selected>Cyberpunk Synthwave (霓虹賽博)</option>
+              <option value="elvenForest" selected>Elven Forest (精靈之森)</option>
+              <option value="fairyLand">Fairy Land (夢幻仙境)</option>
+              <option value="etherealCrystal">Ereal Crystal (微光水晶)</option>
+              <option value="cyberpunk">Cyberpunk Synthwave (霓虹賽博)</option>
               <option value="pico8">PICO-8 (經典 16 色)</option>
               <option value="nes">NES (FC 紅白機 8-bit)</option>
-              <option value="gameboy">GameBoy Classic (經典 4 階逆光綠調)</option>
+              <option value="gameboy">GameBoy Classic (經典 4 階綠調)</option>
               <option value="sweetie16">Sweetie 16 (復古粉彩)</option>
               <option value="monochrome">Monochrome (高對比黑白)</option>
               <option value="original">Original Colors (保留原色)</option>
@@ -191,14 +194,54 @@
               <option value="none" selected>無特效</option>
               <option value="rain-light">細雨綿綿 (Rain - Light)</option>
               <option value="rain-heavy">暴雨狂風 (Rain - Heavy)</option>
-              <option value="snow">冷酷雪花 (Snow - Pixel)</option>
+              <option value="snow">晶瑩雪花 (Snow - Pixel)</option>
+              <option value="fireflies">魔法螢光 (Magic Fireflies)</option>
+              <option value="sakura">櫻花紛飛 (Falling Sakura)</option>
+              <option value="leaves">綠葉微風 (Drifting Leaves)</option>
+              <option value="light-beams">晨曦光芒 (Ethereal Beams)</option>
             </select>
           </div>
 
-          <!-- 霓虹燈光閃爍 -->
+          <!-- 粒子密度控制項 -->
+          <div class="control-group" id="particleDensityGroup" style="display: none;">
+            <div class="slider-header">
+              <label class="control-label">粒子密度 / 數量</label>
+              <span class="slider-value" id="valParticleDensity">35</span>
+            </div>
+            <input type="range" id="paramParticleDensity" min="10" max="150" step="5" value="35" class="cyber-slider">
+          </div>
+
+          <!-- 粒子速度控制項 -->
+          <div class="control-group" id="particleSpeedGroup" style="display: none;">
+            <div class="slider-header">
+              <label class="control-label">粒子移動速度</label>
+              <span class="slider-value" id="valParticleSpeed">1.0x</span>
+            </div>
+            <input type="range" id="paramParticleSpeed" min="0.5" max="3.0" step="0.1" value="1.0" class="cyber-slider">
+          </div>
+
+          <!-- 粒子尺寸控制項 -->
+          <div class="control-group" id="particleSizeGroup" style="display: none;">
+            <div class="slider-header">
+              <label class="control-label">粒子顆粒大小</label>
+              <span class="slider-value" id="valParticleSize">1 px</span>
+            </div>
+            <input type="range" id="paramParticleSize" min="1" max="4" step="1" value="1" class="cyber-slider">
+          </div>
+
+          <!-- 精靈柔光 (Bloom) 後製效果 -->
+          <div class="control-group">
+            <div class="slider-header">
+              <label class="control-label">精靈柔光 (Ethereal Glow)</label>
+              <span class="slider-value" id="valEtherealGlow">0%</span>
+            </div>
+            <input type="range" id="paramEtherealGlow" min="0" max="100" value="0" class="cyber-slider">
+          </div>
+
+          <!-- 氣氛光影律動 -->
           <div class="control-group">
             <div class="toggle-header">
-              <label class="control-label" for="paramNeonFlicker">霓虹燈光閃爍 (脈衝)</label>
+              <label class="control-label" for="paramNeonFlicker">魔力光影律動 (脈衝)</label>
               <label class="cyber-switch">
                 <input type="checkbox" id="paramNeonFlicker" checked>
                 <span class="switch-slider"></span>
@@ -317,7 +360,7 @@
             </div>
           </div>
           <div class="monitor-base-bezel">
-            <div class="bezel-badge">PIXELCRAFT MONITOR</div>
+            <div class="bezel-badge">PIXEL ETHEREAL FRAME</div>
             <div class="bezel-controls">
               <span class="bezel-dial"></span>
               <span class="bezel-dial"></span>
@@ -342,8 +385,8 @@
     </main>
   </div>
 
-  <!-- 用於載入影片的隱藏 video 標籤 -->
-  <video id="sourceVideo" style="display: none;" loop crossorigin="anonymous" playsinline></video>
+  <!-- 用於載入影片的隱藏 video 標籤 (不使用 display:none 以維護 iOS 視訊解碼活性) -->
+  <video id="sourceVideo" loop crossorigin="anonymous" playsinline muted></video>
 
   <!-- JS 模組化載入 -->
   <script type="module" src="app.js"></script>

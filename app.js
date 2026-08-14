@@ -3,18 +3,18 @@
    ========================================================================== */
 
 import { processPixelArt } from './pixelator.js';
-import { weatherSystem, updateNeonFlicker, applyChromaticAberration, drawCRTPostEffects } from './effects.js';
+import { weatherSystem, updateLightPulse, applyChromaticAberration, drawCRTPostEffects } from './effects.js';
 import { CanvasRecorder } from './recorder.js';
 
 // --- 全域狀態定義 ---
 const state = {
   activeSourceType: 'preset', // 'preset' | 'image' | 'video'
-  presetName: 'city',         // 'city' | 'car' | 'portrait'
+  presetName: 'forest',       // 預設為奇幻森林: 'forest' | 'sky' | 'fairy'
   aspectRatio: '9-16',        // 'original' | '9-16' | '1-1'
   resolution: 128,            // 寬度像素 (16 - 512)
   
   params: {
-    palette: 'cyberpunk',
+    palette: 'elvenForest',    // 預設為精靈之森
     dither: 'none',
     ditherSpread: 1.0,
     outline: false,
@@ -23,7 +23,11 @@ const state = {
     contrast: 100,
     saturation: 100,
     weather: 'none',
-    neonFlicker: true,
+    particleDensity: 35,      // 粒子數量/密度
+    particleSpeed: 1.0,        // 粒子移動速度
+    particleSize: 1,          // 粒子顆粒大小
+    etherealGlow: 0,          // 精靈柔光 (0% - 100%)
+    neonFlicker: true,        // 光影律動開關
     scanlines: 30,
     chroma: 0.5,
     crtCurvature: true
@@ -71,7 +75,23 @@ const DOM = {
   paramSaturation: document.getElementById('paramSaturation'),
   valSaturation: document.getElementById('valSaturation'),
   
+  // 氣氛 FX 控制項
   paramWeather: document.getElementById('paramWeather'),
+  paramParticleDensity: document.getElementById('paramParticleDensity'),
+  valParticleDensity: document.getElementById('valParticleDensity'),
+  particleDensityGroup: document.getElementById('particleDensityGroup'),
+  
+  paramParticleSpeed: document.getElementById('paramParticleSpeed'),
+  valParticleSpeed: document.getElementById('valParticleSpeed'),
+  particleSpeedGroup: document.getElementById('particleSpeedGroup'),
+  
+  paramParticleSize: document.getElementById('paramParticleSize'),
+  valParticleSize: document.getElementById('valParticleSize'),
+  particleSizeGroup: document.getElementById('particleSizeGroup'),
+  
+  paramEtherealGlow: document.getElementById('paramEtherealGlow'),
+  valEtherealGlow: document.getElementById('valEtherealGlow'),
+
   paramNeonFlicker: document.getElementById('paramNeonFlicker'),
   paramScanlines: document.getElementById('paramScanlines'),
   valScanlines: document.getElementById('valScanlines'),
@@ -126,9 +146,9 @@ function init() {
 // 預載入預設場景圖片
 function preloadPresets() {
   const presets = {
-    city: 'samples/cyberpunk_city.png',
-    car: 'samples/retro_car.png',
-    portrait: 'samples/cyberpunk_portrait.png'
+    forest: 'samples/fantasy_forest.png',
+    sky: 'samples/sky_sanctuary.png',
+    fairy: 'samples/forest_fairy.png'
   };
 
   for (const [key, path] of Object.entries(presets)) {
@@ -137,8 +157,8 @@ function preloadPresets() {
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       state.loadedImages[key] = img;
-      // 如果載入完的是預設的 city，立即設定為活躍媒體
-      if (key === 'city' && state.activeSourceType === 'preset' && state.presetName === 'city') {
+      // 如果載入完的是預設的 forest，立即設定為活躍媒體
+      if (key === 'forest' && state.activeSourceType === 'preset' && state.presetName === 'forest') {
         setSourceMedia(img);
       }
     };
@@ -258,9 +278,26 @@ function bindEvents() {
     DOM.valSaturation.textContent = `${state.params.saturation}%`;
   });
 
-  // 氣氛 FX
+  // 氣氛 FX 事件綁定
   DOM.paramWeather.addEventListener('change', (e) => {
     state.params.weather = e.target.value;
+    toggleUISections();
+  });
+  DOM.paramParticleDensity.addEventListener('input', (e) => {
+    state.params.particleDensity = parseInt(e.target.value);
+    DOM.valParticleDensity.textContent = state.params.particleDensity;
+  });
+  DOM.paramParticleSpeed.addEventListener('input', (e) => {
+    state.params.particleSpeed = parseFloat(e.target.value);
+    DOM.valParticleSpeed.textContent = `${state.params.particleSpeed.toFixed(1)}x`;
+  });
+  DOM.paramParticleSize.addEventListener('input', (e) => {
+    state.params.particleSize = parseInt(e.target.value);
+    DOM.valParticleSize.textContent = `${state.params.particleSize} px`;
+  });
+  DOM.paramEtherealGlow.addEventListener('input', (e) => {
+    state.params.etherealGlow = parseInt(e.target.value);
+    DOM.valEtherealGlow.textContent = `${state.params.etherealGlow}%`;
   });
 
   DOM.paramNeonFlicker.addEventListener('change', (e) => {
@@ -338,6 +375,12 @@ function bindEvents() {
 function toggleUISections() {
   DOM.ditherSpreadGroup.style.display = state.params.dither !== 'none' ? 'block' : 'none';
   DOM.outlineOptionsGroup.style.display = state.params.outline ? 'block' : 'none';
+  
+  // 控制粒子自訂參數展開
+  const showParticles = state.params.weather !== 'none';
+  DOM.particleDensityGroup.style.display = showParticles ? 'block' : 'none';
+  DOM.particleSpeedGroup.style.display = showParticles ? 'block' : 'none';
+  DOM.particleSizeGroup.style.display = showParticles ? 'block' : 'none';
 }
 
 // 處理使用者拖入或點選的檔案
@@ -360,9 +403,15 @@ function handleUploadedFile(file) {
       // 取消所有 preset 的 active
       DOM.presetBtns.forEach(b => b.classList.remove('active'));
     };
-  } else if (file.type.startsWith('video/')) {
+  } else if (file.type.startsWith('video/') || file.name.endsWith('.mov') || file.name.endsWith('.MOV')) {
     state.activeSourceType = 'video';
     state.isPlaying = true;
+    
+    // 設定 iOS 播放屬性，確保靜音與行內播放
+    DOM.sourceVideo.setAttribute('playsinline', '');
+    DOM.sourceVideo.setAttribute('webkit-playsinline', '');
+    DOM.sourceVideo.muted = true;
+    DOM.sourceVideo.loop = true;
     
     DOM.sourceVideo.src = url;
     DOM.sourceVideo.load();
@@ -492,7 +541,6 @@ function drawFrame() {
   }
 
   // C. 計算輸出高畫質畫布的尺寸 (顯示用的真實畫布)
-  // 我們固定輸出解析度寬度為 720 像素，高度隨比例，這樣匯出時既有細節又省空間
   const targetW = 720;
   const targetH = Math.round(targetW / ratio);
   if (DOM.outputCanvas.width !== targetW || DOM.outputCanvas.height !== targetH) {
@@ -516,11 +564,9 @@ function drawFrame() {
   let sx = 0, sy = 0, sWidth = mediaW, sHeight = mediaH;
   const mediaRatio = mediaW / mediaH;
   if (mediaRatio > ratio) {
-    // 媒體太寬，切兩邊
     sWidth = mediaH * ratio;
     sx = (mediaW - sWidth) / 2;
   } else if (mediaRatio < ratio) {
-    // 媒體太高，切上下
     sHeight = mediaW / ratio;
     sy = (mediaH - sHeight) / 2;
   }
@@ -534,8 +580,8 @@ function drawFrame() {
     return;
   }
 
-  // 4. 動態更新色盤 (如果啟用霓虹閃爍)
-  updateNeonFlicker(state.params.neonFlicker, state.frameCount);
+  // 4. 動態更新色盤 (如果啟用魔力光影律動)
+  updateLightPulse(state.params.neonFlicker, state.frameCount, state.params.palette);
 
   // 5. 讀取小畫布的 ImageData
   const imgData = offscreenCtx.getImageData(0, 0, offscreenW, offscreenH);
@@ -551,9 +597,9 @@ function drawFrame() {
   // 8. 寫回離屏小畫布
   offscreenCtx.putImageData(imgData, 0, 0);
 
-  // 9. 繪製像素化的天氣粒子 (在離屏小畫布上，確保粒子也是大方塊)
+  // 9. 繪製像素化的天氣粒子 (在離屏小畫布上，確保粒子與自訂參數結合)
   if (state.params.weather !== 'none') {
-    weatherSystem.updateAndDraw(offscreenCtx, state.params.weather, state.frameCount);
+    weatherSystem.updateAndDraw(offscreenCtx, state.params.weather, state.frameCount, state.params);
   }
 
   // --- 大畫布渲染與後製 ---
@@ -565,9 +611,20 @@ function drawFrame() {
   mainCtx.imageSmoothingEnabled = false;
   mainCtx.drawImage(offscreenCanvas, 0, 0, targetW, targetH);
 
-  // 12. 繪製精細的 CRT 後製掃描線與暗角 (在放大後的大畫布上，確保濾鏡質感細緻)
+  // 12. 繪製精細的 CRT 後製掃描線與暗角 (在放大後的大畫布上)
   if (state.params.scanlines > 0) {
     drawCRTPostEffects(mainCtx, targetW, targetH, state.params.scanlines);
+  }
+
+  // 13. 套用精靈柔光 (Ethereal Glow) 疊加效果
+  if (state.params.etherealGlow > 0) {
+    mainCtx.save();
+    mainCtx.globalCompositeOperation = 'screen';
+    // 利用極佳的硬體加速濾鏡將當前渲染畫布模糊疊加
+    mainCtx.globalAlpha = (state.params.etherealGlow / 100) * 0.45;
+    mainCtx.filter = 'blur(8px)';
+    mainCtx.drawImage(DOM.outputCanvas, 0, 0);
+    mainCtx.restore();
   }
 }
 
@@ -575,11 +632,10 @@ function drawFrame() {
 function downloadStaticPNG() {
   if (!state.activeMediaElement) return;
   
-  // 直接將當前畫布轉為資料 URL 下載
   const url = DOM.outputCanvas.toDataURL('image/png');
   const a = document.createElement('a');
   a.href = url;
-  a.download = `pixelcraft_${Date.now()}.png`;
+  a.download = `pixelethereal_${Date.now()}.png`;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => document.body.removeChild(a), 100);
@@ -592,11 +648,9 @@ function startRecordingLoop() {
     return;
   }
 
-  // 獲取錄製時長 (從 radio 群組中讀取)
   const durationRadio = document.querySelector('input[name="videoLength"]:checked');
   const duration = durationRadio ? parseInt(durationRadio.value) : 10;
 
-  // 顯示錄製 UI
   state.isRecording = true;
   DOM.btnRecordVideo.textContent = '🛑 停止錄製並產生';
   DOM.btnRecordVideo.classList.add('recording');
@@ -605,7 +659,6 @@ function startRecordingLoop() {
   DOM.progressStatus.textContent = '準備錄製中...';
   DOM.progressTime.textContent = `0.0s / ${duration}.0s`;
 
-  // 重置播放進度 (如果是影片，從頭播放以錄製完整片段)
   if (state.activeSourceType === 'video') {
     DOM.sourceVideo.currentTime = 0;
     DOM.sourceVideo.play();
@@ -613,23 +666,19 @@ function startRecordingLoop() {
     DOM.btnPlayPause.textContent = '⏸';
   }
 
-  // 啟動錄製器
   recorder.start(
     duration,
     (percent, elapsedSec) => {
-      // 錄製中進度回調
       DOM.progressBarFill.style.width = `${percent}%`;
       DOM.progressStatus.textContent = `正在錄製像素畫格... (${Math.round(percent)}%)`;
       DOM.progressTime.textContent = `${elapsedSec}s / ${duration}.0s`;
     },
     () => {
-      // 錄製結束回調
       state.isRecording = false;
       DOM.btnRecordVideo.textContent = '📹 開始錄製與匯出影片 (WebM/MP4)';
       DOM.btnRecordVideo.classList.remove('recording');
       DOM.progressContainer.style.display = 'none';
       
-      // 如果是影片，暫停播放
       if (state.activeSourceType === 'video') {
         DOM.sourceVideo.pause();
         state.isPlaying = false;
@@ -639,5 +688,5 @@ function startRecordingLoop() {
   );
 }
 
-// 頁面載入完成後自動啟動
+// 頁頁載入完成後自動啟動
 window.addEventListener('DOMContentLoaded', init);
